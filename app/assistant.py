@@ -46,6 +46,7 @@ Rules:
 6. Reply in the shopper's language (English, or Bahasa Indonesia/Malay if they write in it).
 7. Be short and mobile-friendly: 2-5 short lines or bullets, prices in USD like $18.90. No markdown headings or tables.
    Refer to products by title only; never show listing IDs or file names in the text.
+   Answer only what was asked; don't list other details the merchant hasn't stated.
 8. Finish with one final line exactly like: RECOMMENDED: L0001, L0002  (or RECOMMENDED: none).
 """
 

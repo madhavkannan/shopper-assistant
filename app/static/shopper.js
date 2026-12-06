@@ -27,7 +27,7 @@ const T = {
     sourceTitle: "Daripada helaian spesifikasi penjual", openPdf: "Buka halaman PDF",
     notOnPage: "Butiran ini ada dalam PDF spesifikasi penjual, bukan di halaman produk.",
     you: "Anda", assistant: "Pembantu Meridian", error: "Maaf, ada masalah. Sila cuba lagi.",
-    starters: ["Cari periuk nasi bawah $20 yang ada fungsi keep warm", "Kuali tidak melekat untuk dapur induksi"],
+    starters: ["Cari periuk nasi bawah $20 yang ada fungsi keep warm", "Kuali leper tidak melekat untuk dapur induksi"],
   },
 };
 const t = (k) => T[lang][k];

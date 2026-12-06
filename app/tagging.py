@@ -58,11 +58,16 @@ INSTRUCTIONS = """Tag one shopper request to a Home & Kitchen marketplace assist
   booleans as "true"/"false", sizes as plain numbers ("28"), materials as words ("carbon steel", "non-stick").
   A non-stick request is {name: coating, value: non-stick}. Do not include price here.
 - price_band from the shopper's budget: budget = under $15, mid = $15-25, premium = over $25, else unspecified.
-- outcome, judged from the assistant's answer:
-  full_match: at least one recommended product meets every requirement the shopper stated;
-  partial_match: products meet the main need, but some stated requirement could only be partly confirmed;
-  detail_not_stated: the asked-about detail is not stated by the merchant;
-  no_match: no product meets all the stated requirements (even if near alternatives were suggested).
+- outcome, judged from the assistant's answer. Only the shopper's own question counts: ignore extra details
+  the assistant mentions unprompted.
+  For a search:
+    full_match: at least one recommended product meets every requirement the shopper stated;
+    partial_match: products meet the main need, but some stated requirement could only be partly confirmed;
+    no_match: no product meets all the stated requirements (even if near alternatives were suggested).
+  For a product_question:
+    full_match: the asked-about detail is stated and the answer is "yes" or a value (e.g. "made of aluminium");
+    no_match: the asked-about detail is stated and the answer is "no" (e.g. "not dishwasher safe");
+    detail_not_stated: the asked-about detail itself is not stated by the merchant.
 - matched_listing_ids: only listings that meet the requirements, chosen from the given recommended IDs.
   Empty for no_match and detail_not_stated: alternatives are not matches.
 - language: en, ms (Bahasa Indonesia/Malay), or other."""

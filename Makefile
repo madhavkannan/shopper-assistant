@@ -28,6 +28,7 @@ seed:
 	$(PY) scripts/seed_history.py
 
 run:
+	@test -f data/index_state.json || (echo "Setup isn't finished: no vector store index yet. Run make setup (it should end with 'files indexed: 200/200')." && exit 1)
 	$(PY) -m uvicorn app.main:app --port 8000
 
 evals:

@@ -2,7 +2,6 @@
 
 Run:  make run   (or: uvicorn app.main:app --port 8000)
 """
-import json
 import logging
 from datetime import datetime, timezone
 
@@ -11,10 +10,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import assistant, catalog, digest, tagging
+from app import assistant, digest, tagging
 from app.db import connect
 from app.privacy import shopper_hash
-from config import GROUND_TRUTH_PATH, ROOT, SPECS_DIR, TREND
+from config import ROOT, SPECS_DIR, TREND
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("meridian")
@@ -70,19 +69,20 @@ def tag_and_remember(body: Ask, result: dict):
         log.exception("tagging failed")  # tagging must never break the shopper experience
 
 
+@app.get("/api/listings")
+def all_listings():
+    """Landing page: every listing (catalog fields only - specs stay in the PDFs)."""
+    rows = connect().execute("SELECT listing_id, title, category, price_usd, colour, stock_qty FROM listings "
+                             "ORDER BY category, price_usd").fetchall()
+    return [dict(r) for r in rows]
+
+
 @app.get("/api/listings/{listing_id}")
 def listing(listing_id: str):
     row = connect().execute("SELECT * FROM listings WHERE listing_id=?", (listing_id,)).fetchone()
     if not row:
         return JSONResponse(status_code=404, content={"error": "We couldn't find that product."})
     return dict(row) | {"spec_pdf": f"/specs/{listing_id}.pdf"}
-
-
-@app.get("/api/recently-viewed")
-def recently_viewed():
-    """Demo convenience: the seeded product pages used in the demo script."""
-    demo = json.loads(GROUND_TRUTH_PATH.read_text())["demo"]
-    return [catalog.get_listing(lid) for lid in demo.values()]
 
 
 @app.get("/api/behind-the-scenes")

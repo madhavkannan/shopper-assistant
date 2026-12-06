@@ -25,27 +25,19 @@
     </div>
   </header>
 
-  <!-- Home: search + chat -->
-  <section id="home" class="flex flex-1 flex-col gap-4">
-    <div id="intro" class="flex flex-col gap-4">
-      <div class="glass p-4">
-        <div class="text-lg font-semibold leading-snug" data-i18n="hello"></div>
-        <div class="muted mt-1 text-sm" data-i18n="helloSub"></div>
-      </div>
-      <div>
-        <div class="muted mb-2 text-xs font-semibold uppercase tracking-wide" data-i18n="tryAsking"></div>
-        <div id="starters" class="flex flex-col items-start gap-2"></div>
-      </div>
-      <div>
-        <div class="muted mb-2 text-xs font-semibold uppercase tracking-wide" data-i18n="recent"></div>
-        <div id="recent" class="grid grid-cols-2 gap-2"></div>
-      </div>
+  <!-- Landing page: every item, each with its own assistant entry point -->
+  <section id="home" class="flex flex-col gap-3">
+    <div class="glass p-4">
+      <div class="text-lg font-semibold leading-snug" data-i18n="hello"></div>
+      <div class="muted mt-1 text-sm" data-i18n="helloSub"></div>
     </div>
-    <div id="thread" class="flex flex-col gap-4"></div>
+    <div class="cats" id="cats"></div>
+    <div class="muted text-xs" id="count"></div>
+    <div id="grid" class="grid grid-cols-2 gap-2.5"></div>
   </section>
 
   <!-- Product page -->
-  <section id="product" class="hidden flex-1 flex-col gap-4">
+  <section id="product" class="hidden flex-col gap-4">
     <button class="btn btn-secondary self-start !px-3 !py-1.5 text-xs" id="back">← <span data-i18n="back"></span></button>
     <div class="glass p-4">
       <div class="muted text-xs font-semibold uppercase tracking-wide" id="p-category"></div>
@@ -58,23 +50,44 @@
       <p class="muted mt-3 text-sm" id="p-desc"></p>
       <a class="cite-chip mt-1" id="p-pdf" target="_blank">📄 <span data-i18n="specSheet"></span></a>
     </div>
-    <div class="text-sm font-semibold" data-i18n="askAbout"></div>
+    <div class="text-sm font-semibold">✦ <span data-i18n="askAbout"></span></div>
+    <div id="p-suggest" class="flex flex-wrap gap-2"></div>
     <div id="pthread" class="flex flex-col gap-4"></div>
   </section>
 
-  <!-- Behind the scenes link -->
   <button id="bts-open" class="muted mt-6 self-center text-xs underline underline-offset-2" data-i18n="behind"></button>
 </main>
 
-<!-- Composer (fixed) -->
+<!-- Bottom bar: general assistant on the landing page, product assistant on a product page -->
 <div class="fixed bottom-0 left-0 right-0 z-30 pb-4 pt-2">
   <form id="composer" class="composer mx-auto w-[calc(100%-2rem)] max-w-[408px]">
+    <span class="text-[var(--accent)]">✦</span>
     <input id="input" autocomplete="off">
     <button class="btn btn-primary" id="send" data-i18n="ask"></button>
   </form>
 </div>
 
-<!-- Bottom sheet -->
+<!-- Assistant panel -->
+<div id="chat-bg" class="chat-backdrop hidden"></div>
+<div id="chat" class="chat-sheet hidden">
+  <div class="head">
+    <div class="mark !h-8 !w-8 text-sm">✦</div>
+    <div class="min-w-0 flex-1 leading-tight">
+      <div class="truncate text-[14px] font-semibold" id="chat-title"></div>
+      <div class="muted truncate text-xs" id="chat-sub"></div>
+    </div>
+    <button class="icon-btn" id="chat-close" aria-label="Close">×</button>
+  </div>
+  <div class="body" id="chat-body"></div>
+  <div class="foot">
+    <form id="chat-form" class="composer">
+      <input id="chat-input" autocomplete="off">
+      <button class="btn btn-primary" id="chat-send" data-i18n="ask"></button>
+    </form>
+  </div>
+</div>
+
+<!-- Citation / behind-the-scenes sheet -->
 <div id="sheet-bg" class="sheet-backdrop hidden"></div>
 <div id="sheet" class="sheet hidden"></div>
 

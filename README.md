@@ -62,7 +62,7 @@ WEEKLY                                                                        �
 |---|---|---|
 | Mock data | `scripts/generate_data.py` | 200 listings, 50 merchants, spec PDFs in 4 supplier layouts, ~15% with missing attributes, `ground_truth.json` |
 | Indexing | `scripts/index_specs.py` | One vector store; uploads new/changed PDFs only (content hash), sets file attributes |
-| Assistant | `app/assistant.py` | Responses API + `file_search` + function tools; citations mapped to listing, page and quote; grounding check; token logging |
+| Assistant | `app/assistant.py` | Responses API (streamed) + `file_search` + function tools; citations mapped to listing, page and quote; grounding check; token logging |
 | Catalog tools | `app/catalog.py` | `search_catalog`, `get_listing` (strict function schemas) |
 | Tagging | `app/tagging.py` | Small model, strict JSON schema; anonymised storage, emails/phones redacted |
 | Digest | `app/digest.py`, `scripts/seed_history.py` | Clusters, thresholds, routing, cap; synthetic history with planted trends and decoys |
@@ -99,7 +99,7 @@ by the small model against the known value; searches are checked against ground 
 | Answer accuracy | ≥ 95% | 100% (32/32) |
 | Citation rate (factual answers) | ≥ 98% | 100% |
 | Tagging accuracy (outcome + category) | ≥ 90% | 100% |
-| p95 latency | < 3 s | 6.8 s (product questions ~3.5 s median, searches ~6 s) |
+| p95 latency (full answer) | < 3 s | 7.3 s (product questions ~3.4 s median, searches ~6.2 s). Answers stream: text starts at ~2.8 s / ~5.1 s, with a status line from ~1.4 s |
 | Cost per 1,000 sessions | ≤ $5 | set prices in `config.TOKEN_PRICES_PER_1M` |
 
 The prompts were refined on this same set, so treat these as optimistic until checked on fresh questions.
@@ -114,8 +114,9 @@ The prompts were refined on this same set, so treat these as optimistic until ch
   in each request so prompt caching applies (the logs already show about half of input tokens cached).
 - **Only call the model for natural-language queries.** Plain keyword searches and filter clicks go straight to
   Meridian's existing search; the assistant handles questions keyword search can't answer.
-- **Latency.** Stream the answer to the shopper, and route simple single-product questions to the faster path;
-  searches currently need two model rounds (catalog lookup, then retrieval and answer).
+- **Latency.** Answers already stream (`/api/ask/stream`), with a status line while tools run. Next steps: route
+  simple single-product questions to a faster path, and cut searches from two model rounds (catalog lookup, then
+  retrieval and answer) to one.
 
 ## Notes
 - The front end loads Tailwind and the Inter font from CDNs; no build step.

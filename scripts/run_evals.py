@@ -151,7 +151,8 @@ def run_case(i, case):
     # "Factual" answers make product claims: stated attributes, and searches that recommend something.
     factual = (case["kind"] == "attribute" and not case["missing"]) or bool(result["recommended"])
     return case | {"sid": sid, "answer": result["answer"], "recommended": [r["listing_id"] for r in result["recommended"]],
-                   "citations": len(result["citations"]), "latency_ms": result["latency_ms"], "tag": tag,
+                   "citations": len(result["citations"]), "latency_ms": result["latency_ms"],
+                   "first_text_ms": result["first_text_ms"], "tag": tag,
                    "correct": correct, "factual": factual,
                    "tag_outcome_ok": tag["outcome"] == case["label"]["outcome"],
                    "tag_category_ok": tag["category"] == case["label"]["category"]}
@@ -207,6 +208,9 @@ def main():
     by_kind = {k: statistics.median(r["latency_ms"] / 1000 for r in results if r["kind"] == k) for k in ("attribute", "search")}
     print(f"Latency: p50 {statistics.median(lat):.1f}s; median product question {by_kind['attribute']:.1f}s, "
           f"median search {by_kind['search']:.1f}s")
+    ftt = {k: statistics.median(r["first_text_ms"] / 1000 for r in results if r["kind"] == k) for k in ("attribute", "search")}
+    print(f"Streamed: answer text starts after a median {ftt['attribute']:.1f}s (product question), "
+          f"{ftt['search']:.1f}s (search); a status line shows from the first tool call.")
     print("Avg tokens per request: " + ", ".join(
         f"{k}: {v['input']:.0f} in ({v['cached']:.0f} cached) / {v['output']:.0f} out" for k, v in usage.items()))
     print(f"Cost assumes {REQUESTS_PER_SESSION} requests per session; prices from config.TOKEN_PRICES_PER_1M.")

@@ -24,7 +24,7 @@ const T = {
     placeholder: "e.g. non-stick pan for induction", placeholderProduct: "Ask anything about this product…",
     discoverTitle: "Meridian assistant", discoverSub: "Searches every listing and merchant spec sheet",
     productSub: "Answers from the merchant's spec sheet",
-    tryAsking: "Try asking", fromSpec: "From merchant spec", page: "p.", inStock: "in stock",
+    tryAsking: "Try asking", readingSpecs: "Reading merchant spec sheets…", searchingListings: "Searching listings…", fromSpec: "From merchant spec", page: "p.", inStock: "in stock",
     outOfStock: "Out of stock", sourceTitle: "From the merchant's spec sheet", openPdf: "Open PDF page",
     you: "You", assistant: "Meridian assistant", error: "Sorry, something went wrong. Please try again.",
     starters: ["Looking for a non-stick frying pan that works on induction.", "Cordless kettle under $15 with boil-dry protection",
@@ -42,7 +42,7 @@ const T = {
     placeholder: "cth. kuali tidak melekat untuk induksi", placeholderProduct: "Tanya apa sahaja tentang produk ini…",
     discoverTitle: "Pembantu Meridian", discoverSub: "Mencari semua senarai dan helaian spesifikasi penjual",
     productSub: "Jawapan daripada helaian spesifikasi penjual",
-    tryAsking: "Cuba tanya", fromSpec: "Dari spesifikasi penjual", page: "hlm.", inStock: "dalam stok",
+    tryAsking: "Cuba tanya", readingSpecs: "Membaca helaian spesifikasi penjual…", searchingListings: "Mencari senarai…", fromSpec: "Dari spesifikasi penjual", page: "hlm.", inStock: "dalam stok",
     outOfStock: "Kehabisan stok", sourceTitle: "Daripada helaian spesifikasi penjual", openPdf: "Buka halaman PDF",
     you: "Anda", assistant: "Pembantu Meridian", error: "Maaf, ada masalah. Sila cuba lagi.",
     starters: ["Cari cerek elektrik bawah $20 yang ada fungsi tutup automatik",
@@ -114,30 +114,64 @@ function citeChip(c) {
 }
 
 // ---------------------------------------------------------------- asking
+// Streamed answer: status while tools run, then the text as it is written, then the final answer with
+// result cards and citation chips (those need the whole answer, so they arrive with "done").
+const DOTS = `<span class="dots"><span></span><span></span><span></span></span>`;
+const visible = (raw) => raw.replace(/\s*\S*filecite\S*/g, "").replace(/\n?\s*RECOMMENDED:[\s\S]*$/i, "")
+  .replace(/\n\s*R(E(C(O(M(M(E(N(D(E(D)?)?)?)?)?)?)?)?)?)?$/, "");  // hide a RECOMMENDED line still arriving
+
 async function send(message, listingId, thread, sendBtn) {
   thread.querySelector(".suggest")?.remove();
   msg(thread, "user", esc(message));
-  const typing = msg(thread, "bot", `<span class="dots"><span></span><span></span><span></span></span>`);
+  const el = msg(thread, "bot", DOTS);
+  el.classList.add("streaming");
+  const bubble = el.querySelector(".bubble");
   sendBtn.disabled = true;
+  let raw = "", done = null;
   try {
-    const res = await fetch("/api/ask", {
+    const res = await fetch("/api/ask/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id: sessionId, message, listing_id: listingId, language: lang }),
     });
-    const data = await res.json();
-    typing.remove();
-    if (!res.ok) throw new Error(data.error || t("error"));
-    renderAnswer(thread, data, listingId);
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t("error"));
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines.filter(Boolean)) {
+        const ev = JSON.parse(line);
+        if (ev.type === "status" && !raw) {
+          bubble.innerHTML = `${DOTS}<span class="muted ml-2 text-[13px]">${t(ev.status === "specs" ? "readingSpecs" : "searchingListings")}</span>`;
+        } else if (ev.type === "delta") {
+          const first = !raw;
+          raw += ev.text;
+          bubble.innerHTML = formatAnswer(visible(raw)) || DOTS;
+          if (first) el.scrollIntoView({ behavior: "smooth", block: "end" });
+        } else if (ev.type === "done") {
+          done = ev;
+        } else if (ev.type === "error") {
+          throw new Error(ev.error);
+        }
+      }
+    }
+    if (!done) throw new Error(t("error"));
+    renderAnswer(thread, done, listingId, el);
   } catch (err) {
-    typing.remove();
+    el.remove();
     msg(thread, "error", esc(err.message && !err.message.startsWith("Failed") ? err.message : t("error")));
   } finally {
+    el.classList.remove("streaming");
     sendBtn.disabled = false;
   }
 }
 
-function renderAnswer(thread, data, listingId) {
-  const el = msg(thread, "bot", formatAnswer(data.answer));
+function renderAnswer(thread, data, listingId, el) {
+  if (el) el.querySelector(".bubble").innerHTML = formatAnswer(data.answer);
+  else el = msg(thread, "bot", formatAnswer(data.answer));
   const bubble = el.querySelector(".bubble");
   const byListing = data.citations.reduce((a, c) => ((a[c.listing_id] ||= []).push(c), a), {});
 

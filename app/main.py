@@ -2,12 +2,14 @@
 
 Run:  make run   (or: uvicorn app.main:app --port 8000)
 """
+import json
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -61,6 +63,28 @@ def ask(body: Ask, background: BackgroundTasks):
     # (In production it goes through the Batch API instead - see app/tagging.py.)
     background.add_task(tag_and_remember, body, result)
     return result
+
+
+@app.post("/api/ask/stream")
+def ask_stream(body: Ask):
+    """Same as /api/ask, streamed as newline-delimited JSON so the answer appears as it is written."""
+    if not body.message.strip():
+        return JSONResponse(status_code=400, content={"error": "Please type a question."})
+    final = {}
+
+    def events():
+        try:
+            for event in assistant.ask_stream(body.session_id, body.message, body.listing_id, body.language):
+                if event["type"] == "done":
+                    final.update({k: v for k, v in event.items() if k != "type"})
+                yield json.dumps(event) + "\n"
+        except Exception:
+            log.exception("streamed answer failed")
+            yield json.dumps({"type": "error", "error": "Sorry, something went wrong. Please try again."}) + "\n"
+
+    # Tagging runs after the stream ends, so it adds nothing to the shopper's wait.
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             background=BackgroundTask(lambda: final and tag_and_remember(body, final)))
 
 
 def tag_and_remember(body: Ask, result: dict):

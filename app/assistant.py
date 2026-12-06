@@ -1,4 +1,4 @@
-"""The shopping assistant: one Responses API call (plus a short tool loop).
+"""The shopping assistant: one streamed Responses API call (plus a short tool loop).
 
 Tools given to the model:
   - file_search  (built-in) over the spec-PDF vector store. On a product page it is
@@ -57,6 +57,20 @@ REASONING_EFFORT = "low"  # lowest effort that file_search supports; keeps laten
 
 
 def ask(session_id: str, message: str, listing_id: str | None = None, language: str | None = None) -> dict:
+    """Non-streaming: the final result only (evals, scripts)."""
+    for event in ask_stream(session_id, message, listing_id, language):
+        if event["type"] == "done":
+            return {k: v for k, v in event.items() if k != "type"}
+    raise RuntimeError("the assistant returned no answer")
+
+
+def ask_stream(session_id: str, message: str, listing_id: str | None = None, language: str | None = None):
+    """Streams the answer as it is generated. Yields events:
+      {"type": "status", "status": "specs" | "catalog"}   a tool call started (shown while the shopper waits)
+      {"type": "delta", "text": "..."}                     answer text as it arrives (raw: may end with the
+                                                           RECOMMENDED line, which the page hides)
+      {"type": "done", "answer", "recommended", "citations", ...}   the final, cleaned and grounded result
+    Citations, the grounding check and recommendations need the whole answer, so they come with "done"."""
     started = time.perf_counter()
     file_search = {"type": "file_search", "vector_store_ids": [INDEX["vector_store_id"]], "max_num_results": 8}
     context = []
@@ -79,9 +93,22 @@ def ask(session_id: str, message: str, listing_id: str | None = None, language: 
     usage = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0}
     tool_listing_ids, search_results = set(), []
     next_input = [{"role": "user", "content": message}]
+    first_text_ms = None  # when the shopper starts seeing the answer (streamed)
 
     for _ in range(5):  # tool loop: run function calls until the model answers
-        response = client.responses.create(input=next_input, **request)
+        response = None
+        for ev in client.responses.create(input=next_input, stream=True, **request):
+            if ev.type == "response.output_item.added" and ev.item.type in ("file_search_call", "function_call"):
+                yield {"type": "status", "status": "specs" if ev.item.type == "file_search_call" else "catalog"}
+            elif ev.type == "response.output_text.delta":
+                first_text_ms = first_text_ms or int((time.perf_counter() - started) * 1000)
+                yield {"type": "delta", "text": ev.delta}
+            elif ev.type == "response.completed":
+                response = ev.response
+            elif ev.type in ("response.failed", "response.incomplete", "error"):
+                raise RuntimeError(f"model stream ended with {ev.type}")
+        if response is None:
+            raise RuntimeError("model stream ended without a response")
         add_usage(usage, response.usage)
         request["previous_response_id"] = response.id
         next_input = []
@@ -105,8 +132,9 @@ def ask(session_id: str, message: str, listing_id: str | None = None, language: 
 
     latency_ms = int((time.perf_counter() - started) * 1000)
     log_usage(session_id, "answer", OPENAI_MODEL, usage, latency_ms)
-    return {"answer": text, "recommended": recommended, "citations": citations,
-            "usage": usage, "latency_ms": latency_ms, "response_id": response.id}
+    yield {"type": "done", "answer": text, "recommended": recommended, "citations": citations,
+           "usage": usage, "latency_ms": latency_ms, "first_text_ms": first_text_ms or latency_ms,
+           "response_id": response.id}
 
 
 def add_usage(total: dict, u) -> None:

@@ -1,0 +1,6 @@
+openai>=3.65
+fastapi
+uvicorn[standard]
+python-dotenv
+reportlab
+pypdf

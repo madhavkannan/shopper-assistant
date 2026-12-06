@@ -22,7 +22,6 @@ const T = {
     discoverSub: "Searches listings and merchants' spec sheets", itemSub: "Answers from this item's spec sheet",
     tryAsking: "Try asking", fromSpec: "From merchant spec", page: "p.", inStock: "in stock",
     outOfStock: "Out of stock", sourceTitle: "From the merchant's spec sheet", openPdf: "Open PDF page",
-    notOnPage: "This detail is in the merchant's spec PDF, not on the product page.",
     you: "You", assistant: "Meridian assistant", error: "Sorry, something went wrong. Please try again.",
     starters: ["Looking for a non-stick frying pan that works on induction.", "28cm carbon-steel wok under $15",
                "Glass food container that's microwave safe"],
@@ -37,7 +36,6 @@ const T = {
     discoverSub: "Mencari senarai dan helaian spesifikasi penjual", itemSub: "Jawapan daripada helaian spesifikasi barang ini",
     tryAsking: "Cuba tanya", fromSpec: "Dari spesifikasi penjual", page: "hlm.", inStock: "dalam stok",
     outOfStock: "Kehabisan stok", sourceTitle: "Daripada helaian spesifikasi penjual", openPdf: "Buka halaman PDF",
-    notOnPage: "Butiran ini ada dalam PDF spesifikasi penjual, bukan di halaman produk.",
     you: "Anda", assistant: "Pembantu Meridian", error: "Maaf, ada masalah. Sila cuba lagi.",
     starters: ["Cari periuk nasi bawah $20 yang ada fungsi keep warm",
                "Kuali leper tidak melekat untuk dapur induksi"],
@@ -225,7 +223,6 @@ function openCitation(c) {
     <div class="mt-1 font-semibold">${esc(c.title)}</div>
     <div class="muted text-xs">${esc(c.file)} · ${t("page")} ${c.page}</div>
     <div class="quote mt-3 text-sm">“${esc(c.quote)}”</div>
-    <div class="muted mt-3 text-xs">${t("notOnPage")}</div>
     <a class="btn btn-primary mt-4 inline-block" target="_blank" href="/specs/${encodeURIComponent(c.file)}#page=${c.page}">${t("openPdf")}</a>`);
 }
 

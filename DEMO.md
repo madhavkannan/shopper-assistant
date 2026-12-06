@@ -18,8 +18,8 @@ The facts and citations below are what the seeded data guarantees.
 **Click:** in Tab 1, type in the bottom bar: `Looking for a non-stick frying pan that works on induction.` and press **Ask**.
 The assistant panel opens with 2–3 non-stick pans as result cards (in testing: Aurelia pans, $9–$16).
 **Click:** tap the **From merchant spec · p.1** chip on the first card. The sheet shows the quote ("Induction compatible Yes").
-**Click:** **Open PDF page** to show the merchant's spec sheet. Close it, then tap the card to open its product page and point at the page: no induction detail anywhere.
-> **Say:** "Induction compatibility isn't in any title or product field. It only exists in the merchant's PDF, and every claim is cited back to it."
+**Click:** **Open PDF page** to show the merchant's spec sheet.
+> **Say:** "The assistant reads the merchant's own spec sheet, so shoppers can ask about details like induction in plain language, and every claim is cited back to the source."
 
 ## 2. Product question: 28cm pan · ~45s
 **Click:** **Back**, tap the **Frying pans** filter, scroll to **Panvera Everyday Non-Stick Frying Pan ($18.90)** and tap it.

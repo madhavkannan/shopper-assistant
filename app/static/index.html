@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/warm-glass.css">
+</head>
+<body>
+<main class="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-4 pb-28 pt-5">
+
+  <!-- Header -->
+  <header class="mb-4 flex items-center gap-3">
+    <div class="mark">M</div>
+    <div class="flex-1 leading-tight">
+      <div class="text-[15px] font-bold">Meridian Marketplace</div>
+      <div class="muted text-xs" data-i18n="subtitle"></div>
+    </div>
+    <div class="toggle" id="lang">
+      <button data-lang="en" class="on">EN</button>
+      <button data-lang="ms">BM</button>
+    </div>
+  </header>
+
+  <!-- Home: search + chat -->
+  <section id="home" class="flex flex-1 flex-col gap-4">
+    <div id="intro" class="flex flex-col gap-4">
+      <div class="glass p-4">
+        <div class="text-lg font-semibold leading-snug" data-i18n="hello"></div>
+        <div class="muted mt-1 text-sm" data-i18n="helloSub"></div>
+      </div>
+      <div>
+        <div class="muted mb-2 text-xs font-semibold uppercase tracking-wide" data-i18n="tryAsking"></div>
+        <div id="starters" class="flex flex-col items-start gap-2"></div>
+      </div>
+      <div>
+        <div class="muted mb-2 text-xs font-semibold uppercase tracking-wide" data-i18n="recent"></div>
+        <div id="recent" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+    <div id="thread" class="flex flex-col gap-4"></div>
+  </section>
+
+  <!-- Product page -->
+  <section id="product" class="hidden flex-1 flex-col gap-4">
+    <button class="btn btn-secondary self-start !px-3 !py-1.5 text-xs" id="back">← <span data-i18n="back"></span></button>
+    <div class="glass p-4">
+      <div class="muted text-xs font-semibold uppercase tracking-wide" id="p-category"></div>
+      <div class="mt-1 text-lg font-semibold leading-snug" id="p-title"></div>
+      <div class="mt-2 flex items-center gap-2">
+        <span class="text-xl font-bold" id="p-price"></span>
+        <span class="badge badge-neutral" id="p-colour"></span>
+        <span class="badge badge-good" id="p-stock"></span>
+      </div>
+      <p class="muted mt-3 text-sm" id="p-desc"></p>
+      <a class="cite-chip mt-1" id="p-pdf" target="_blank">📄 <span data-i18n="specSheet"></span></a>
+    </div>
+    <div class="text-sm font-semibold" data-i18n="askAbout"></div>
+    <div id="pthread" class="flex flex-col gap-4"></div>
+  </section>
+
+  <!-- Behind the scenes link -->
+  <button id="bts-open" class="muted mt-6 self-center text-xs underline underline-offset-2" data-i18n="behind"></button>
+</main>
+
+<!-- Composer (fixed) -->
+<div class="fixed bottom-0 left-0 right-0 z-30 pb-4 pt-2">
+  <form id="composer" class="composer mx-auto w-[calc(100%-2rem)] max-w-[408px]">
+    <input id="input" autocomplete="off">
+    <button class="btn btn-primary" id="send" data-i18n="ask"></button>
+  </form>
+</div>
+
+<!-- Bottom sheet -->
+<div id="sheet-bg" class="sheet-backdrop hidden"></div>
+<div id="sheet" class="sheet hidden"></div>
+
+<script src="/static/shopper.js"></script>
+</body>
+</html>

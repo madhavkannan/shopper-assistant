@@ -81,8 +81,8 @@ def evaluate_trend(key, s, conn) -> dict:
     category, attrs, band = key
     now_shoppers = s["shoppers_by_week"][0]
     baseline = sum(s["shoppers_by_week"][1:]) / TREND["history_weeks"]
-    growth = (now_shoppers - baseline) / baseline if baseline else float("inf")
-    rising = growth >= TREND["rising_pct"]
+    growth = (now_shoppers - baseline) / baseline if baseline else None  # None = new this week
+    rising = growth is None or growth >= TREND["rising_pct"]
     unmet_weeks = s["unmet_share_by_week"][:TREND["unmet_weeks"]]
     persistently_unmet = all(x > TREND["unmet_share"] for x in unmet_weeks)
     price = band_median_price(conn, category, band)
@@ -95,7 +95,7 @@ def evaluate_trend(key, s, conn) -> dict:
     return {
         "type": "trend", "key": f"{category}|{','.join(attrs)}|{band}", "category": category,
         "attributes": [a.split("=", 1) for a in attrs], "price_band": band, "band_label": BAND_LABEL[band],
-        "shoppers_7d": now_shoppers, "baseline_weekly": round(baseline, 1), "growth_pct": round(growth * 100),
+        "shoppers_7d": now_shoppers, "baseline_weekly": round(baseline, 1), "growth_pct": None if growth is None else round(growth * 100),
         "rising": rising, "persistently_unmet": persistently_unmet,
         "unmet_share_this_week": round(s["unmet_share_by_week"][0] * 100),
         "supply_matching": len(s["matched"]),
@@ -187,7 +187,7 @@ if __name__ == "__main__":
     print(f"{'cluster':72s} {'7d':>4} {'base':>5} {'grow':>6} {'unmet3w':>8} {'lost$':>7}  result")
     for e in big:
         failed = [k for k, v in e["checks"].items() if not v]
-        print(f"{e['key'][:72]:72s} {e['shoppers_7d']:>4} {e['baseline_weekly']:>5} {e['growth_pct']:>5}% "
+        print(f"{e['key'][:72]:72s} {e['shoppers_7d']:>4} {e['baseline_weekly']:>5} {str(e['growth_pct']):>5}% "
               f"{'yes' if e['persistently_unmet'] else 'no':>8} {e['est_lost_sales_usd']:>7}  "
               f"{'QUALIFIES' if e['qualifies'] else 'no: ' + ', '.join(failed)}")
     print("\nComplete-your-listing opportunities (owner only):")

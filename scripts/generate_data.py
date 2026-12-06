@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pypdf import PdfReader
+from reportlab import rl_config
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
@@ -25,6 +26,7 @@ from app.db import connect
 from config import DB_PATH, GROUND_TRUTH_PATH, PDF_PAGES_PATH, PRICE_BANDS, SPECS_DIR
 
 R = random.Random(42)
+rl_config.invariant = 1  # byte-identical PDFs on every run, so re-indexing skips unchanged files
 LISTINGS_PER_CATEGORY = 20
 GAP_SHARE = 0.15
 

@@ -4,6 +4,7 @@ Run:  make run   (or: uvicorn app.main:app --port 8000)
 """
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -69,12 +70,20 @@ def tag_and_remember(body: Ask, result: dict):
         log.exception("tagging failed")  # tagging must never break the shopper experience
 
 
+IMAGES_DIR = Path(__file__).resolve().parent / "static" / "images"
+
+
 @app.get("/api/listings")
 def all_listings():
     """Landing page: every listing (catalog fields only - specs stay in the PDFs)."""
-    rows = connect().execute("SELECT listing_id, title, category, price_usd, colour, stock_qty FROM listings "
+    rows = connect().execute("SELECT listing_id, title, category, price_usd, colour, stock_qty, short_description FROM listings "
                              "ORDER BY category, price_usd").fetchall()
-    return [dict(r) for r in rows]
+    return [dict(r) | {"image": image_url(r["listing_id"])} for r in rows]
+
+
+def image_url(listing_id: str) -> str | None:
+    """Product photo, where one was generated (the demo categories only)."""
+    return f"/static/images/{listing_id}.jpg" if (IMAGES_DIR / f"{listing_id}.jpg").exists() else None
 
 
 @app.get("/api/listings/{listing_id}")
@@ -82,7 +91,7 @@ def listing(listing_id: str):
     row = connect().execute("SELECT * FROM listings WHERE listing_id=?", (listing_id,)).fetchone()
     if not row:
         return JSONResponse(status_code=404, content={"error": "We couldn't find that product."})
-    return dict(row) | {"spec_pdf": f"/specs/{listing_id}.pdf"}
+    return dict(row) | {"spec_pdf": f"/specs/{listing_id}.pdf", "image": image_url(listing_id)}
 
 
 @app.get("/api/behind-the-scenes")

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/warm-glass.css">
 </head>
 <body>
-<main class="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-4 pb-28 pt-5">
+<main class="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-4 pt-5" id="main">
 
   <!-- Header -->
   <header class="mb-4 flex items-center gap-3">
@@ -25,7 +25,7 @@
     </div>
   </header>
 
-  <!-- Landing page: every item, each with its own assistant entry point -->
+  <!-- Landing page: every item; the discovery assistant is the bar at the bottom -->
   <section id="home" class="flex flex-col gap-3">
     <div class="glass p-4">
       <div class="text-lg font-semibold leading-snug" data-i18n="hello"></div>
@@ -39,53 +39,41 @@
   <!-- Product page -->
   <section id="product" class="hidden flex-col gap-4">
     <button class="btn btn-secondary self-start !px-3 !py-1.5 text-xs" id="back">← <span data-i18n="back"></span></button>
+    <div class="hero" id="p-hero"></div>
     <div class="glass p-4">
       <div class="muted text-xs font-semibold uppercase tracking-wide" id="p-category"></div>
-      <div class="mt-1 text-lg font-semibold leading-snug" id="p-title"></div>
+      <div class="mt-1 text-xl font-semibold leading-snug" id="p-title"></div>
       <div class="mt-2 flex items-center gap-2">
-        <span class="text-xl font-bold" id="p-price"></span>
+        <span class="text-2xl font-bold" id="p-price"></span>
         <span class="badge badge-neutral" id="p-colour"></span>
         <span class="badge badge-good" id="p-stock"></span>
       </div>
-      <p class="muted mt-3 text-sm" id="p-desc"></p>
-      <a class="cite-chip mt-1" id="p-pdf" target="_blank">📄 <span data-i18n="specSheet"></span></a>
+      <p class="mt-3 text-[14.5px] leading-relaxed" id="p-desc"></p>
+      <a class="cite-chip mt-3" id="p-pdf" target="_blank">📄 <span data-i18n="specSheet"></span></a>
     </div>
-    <div class="text-sm font-semibold">✦ <span data-i18n="askAbout"></span></div>
-    <div id="p-suggest" class="flex flex-wrap gap-2"></div>
-    <div id="pthread" class="flex flex-col gap-4"></div>
+    <div id="p-assistant"></div>
   </section>
 
-  <button id="bts-open" class="muted mt-6 self-center text-xs underline underline-offset-2" data-i18n="behind"></button>
+  <footer class="muted mb-6 mt-8 flex flex-col items-center gap-2 text-xs" id="footer">
+    <button id="bts-open" class="underline underline-offset-2" data-i18n="behind"></button>
+    <a href="/merchant/M002" class="underline underline-offset-2" data-i18n="forMerchants"></a>
+  </footer>
 </main>
 
-<!-- Bottom bar: general assistant on the landing page, product assistant on a product page -->
-<div class="fixed bottom-0 left-0 right-0 z-30 pb-4 pt-2">
-  <form id="composer" class="composer mx-auto w-[calc(100%-2rem)] max-w-[408px]">
-    <span class="text-[var(--accent)]">✦</span>
-    <input id="input" autocomplete="off">
-    <button class="btn btn-primary" id="send" data-i18n="ask"></button>
+<!-- Discovery bar (landing page only) -->
+<div class="discover-bar" id="discover-bar">
+  <form id="composer" class="mx-auto w-[calc(100%-2rem)] max-w-[408px]">
+    <div class="discover-label">✦ <span data-i18n="discoverLabel"></span></div>
+    <div class="composer composer-hero">
+      <input id="input" autocomplete="off">
+      <button class="btn btn-primary" id="send" data-i18n="ask"></button>
+    </div>
   </form>
 </div>
 
-<!-- Assistant panel -->
+<!-- Discovery assistant panel: holds the same assistant component as the product page -->
 <div id="chat-bg" class="chat-backdrop hidden"></div>
-<div id="chat" class="chat-sheet hidden">
-  <div class="head">
-    <div class="mark !h-8 !w-8 text-sm">✦</div>
-    <div class="min-w-0 flex-1 leading-tight">
-      <div class="truncate text-[14px] font-semibold" id="chat-title"></div>
-      <div class="muted truncate text-xs" id="chat-sub"></div>
-    </div>
-    <button class="icon-btn" id="chat-close" aria-label="Close">×</button>
-  </div>
-  <div class="body" id="chat-body"></div>
-  <div class="foot">
-    <form id="chat-form" class="composer">
-      <input id="chat-input" autocomplete="off">
-      <button class="btn btn-primary" id="chat-send" data-i18n="ask"></button>
-    </form>
-  </div>
-</div>
+<div id="chat" class="chat-sheet hidden"></div>
 
 <!-- Citation / behind-the-scenes sheet -->
 <div id="sheet-bg" class="sheet-backdrop hidden"></div>

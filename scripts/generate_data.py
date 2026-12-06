@@ -151,18 +151,63 @@ GAP_CANDIDATES = {
     "storage_container": ["microwave_safe", "bpa_free", "dishwasher_safe"],
     "blender": ["wattage", "auto_shut_off"],
 }
+# Listing descriptions: 2-3 marketing sentences, deliberately free of spec facts (material, coating,
+# induction, capacity...), which live only in the PDFs. Picked with their own generator seeded by the
+# listing ID, so the main R(42) sequence, the demo listings and the PDFs stay exactly the same.
 DESCRIPTIONS = {
-    "frying_pan": "A dependable pan for everyday family cooking.",
-    "wok": "Great for quick stir-fries and weeknight noodles.",
-    "saucepan": "A handy pan for sauces, soups and boiling eggs.",
-    "baking_tray": "For cookies, roast vegetables and traybakes.",
-    "kettle": "A simple kettle for tea, coffee and instant noodles.",
-    "rice_cooker": "Fluffy rice with one button.",
-    "air_fryer": "Crispy snacks with little or no oil.",
-    "knife": "A sharp, comfortable knife for daily prep.",
-    "storage_container": "Keeps leftovers and lunches fresh.",
-    "blender": "Smoothies, sauces and sambal in seconds.",
+    "frying_pan": (["A dependable pan for everyday family cooking.", "Your go-to pan for busy weeknights.",
+                    "A kitchen staple that earns its place on the stove."],
+                   ["Fry eggs for breakfast, sear chicken for dinner or toss a quick nasi goreng.",
+                    "Just the right size for omelettes, pancakes and pan-fried fish.",
+                    "Heats up quickly so dinner is on the table sooner."],
+                   ["The comfortable handle stays steady in your hand.", "Easy to clean after a long day.",
+                    "Looks good enough to serve straight from the pan."]),
+    "wok": (["Great for quick stir-fries and weeknight noodles.", "Bring the heat of a hawker stall home."],
+            ["Toss vegetables, fry rice or make a big batch of mee goreng for the family.",
+             "Deep enough for stir-fries, steaming and even a little deep-frying."],
+            ["A well-balanced handle makes tossing easy.", "A favourite for cooks who like to move fast."]),
+    "saucepan": (["A handy pan for sauces, soups and boiling eggs.", "The little pan you reach for every day."],
+                 ["Warm milk, cook instant noodles or simmer a curry sauce.",
+                  "Ideal for porridge, gravies and reheating leftovers."],
+                 ["The pouring rim helps avoid drips.", "Easy to store and quick to wash up."]),
+    "baking_tray": (["For cookies, roast vegetables and traybakes.", "A sturdy tray for weekend baking."],
+                    ["Bake a batch of kuih, roast chicken wings or toast nuts.",
+                     "Big enough for a family-size traybake."],
+                    ["Stays flat in the oven.", "Wipe it down and it's ready for the next bake."]),
+    "kettle": (["A simple kettle for tea, coffee and instant noodles.", "Fresh hot water in minutes.",
+                "A neat, modern kettle for any kitchen counter."],
+               ["Make teh tarik at home, brew a pour-over or fill a flask for the road.",
+                "Perfect for the morning rush, from the first coffee to the kids' Milo.",
+                "Boils water for the whole family's drinks at once."],
+               ["The cordless design lifts straight off the base.", "The clear water window shows how much is left.",
+                "The easy-grip handle makes pouring steady and safe."]),
+    "rice_cooker": (["Fluffy rice with one button.", "Perfect rice, every time."],
+                    ["Cook rice, porridge or a one-pot nasi lemak.", "Set it, forget it and get on with the rest of dinner."],
+                    ["The inner pot lifts out for easy cleaning.", "A compact size that fits any counter."]),
+    "air_fryer": (["Crispy snacks with little or no oil.", "Golden, crunchy food without the deep-fryer."],
+                  ["Make fries, chicken wings, curry puffs and even reheat leftover pizza.",
+                   "Ready in minutes for quick snacks and easy dinners."],
+                  ["Simple controls anyone in the family can use.", "Less mess and less oil splatter in the kitchen."]),
+    "knife": (["A sharp, comfortable knife for daily prep.", "Your everyday kitchen workhorse."],
+              ["Slice onions, chop herbs and portion chicken with ease.", "Handles vegetables, meat and fish alike."],
+              ["The balanced grip feels secure in the hand.", "Keep it sharp and it will last for years."]),
+    "storage_container": (["Keeps leftovers and lunches fresh.", "Tidy storage for a busy kitchen."],
+                          ["Pack tomorrow's lunch, store cut fruit or keep sambal fresh in the fridge.",
+                           "Great for meal prep and organising the pantry."],
+                          ["The lids snap on securely.", "Stacks neatly to save space."]),
+    "blender": (["Smoothies, sauces and sambal in seconds.", "Blend, chop and puree with one machine."],
+                ["Whip up a mango smoothie, blend chilli paste or make baby food.",
+                 "From breakfast shakes to rempah for dinner."],
+                ["Simple controls and easy to rinse after use.", "Compact enough to leave out on the counter."]),
 }
+
+
+def description(listing_id: str, category: str) -> str:
+    """2-3 sentences for a listing; its own generator, so the main random sequence is untouched."""
+    r = random.Random(f"desc:{listing_id}")
+    opener, use, extra = DESCRIPTIONS[category]
+    parts = [r.choice(opener), r.choice(use)] + ([r.choice(extra)] if r.random() < 0.8 else [])
+    return " ".join(parts)
 
 # ---------------------------------------------------------------- wording per attribute
 # (table labels in three variants, prose sentences). Variation is deliberate.
@@ -358,7 +403,7 @@ def make_listings(merchants):
                 "listing_id": lid, "merchant_id": R.choice(sellers)["merchant_id"], "category": cat,
                 "title": f"{brand} {R.choice(LINES)} {noun}", "brand": brand, "price_usd": price,
                 "colour": R.choice(COLOURS), "stock_qty": R.randint(0, 250),
-                "short_description": DESCRIPTIONS[cat], "attributes": attrs, "missing": [],
+                "short_description": description(lid, cat), "attributes": attrs, "missing": [],
                 "pdf_style": BRANDS[brand], "supplier": f"{brand} Housewares Ltd",
                 "model": f"{brand[:3].upper()}-{cat[:2].upper()}{R.randint(100, 999)}",
             })

@@ -46,9 +46,9 @@ ON UPLOAD (once per PDF; again only if it changes)
 
 AT QUESTION TIME
   shopper request ──► Responses API ─┬─ file_search over spec PDFs (filtered to one listing on a product page)
-   (landing page,                    └─ function tools: search_catalog, get_listing  (SQLite = Meridian's catalog APIs)
-    item "Ask",                              │
-    product page)                            ▼
+   (discovery bar,                   └─ function tools: search_catalog, get_listing  (SQLite = Meridian's catalog APIs)
+    product page)                            │
+                                             ▼
                                    cited answer ──► grounding check ──► shopper
                                          │           (drop recommendations not in citations/tool results)
                                          ▼
@@ -66,7 +66,8 @@ WEEKLY                                                                        �
 | Catalog tools | `app/catalog.py` | `search_catalog`, `get_listing` (strict function schemas) |
 | Tagging | `app/tagging.py` | Small model, strict JSON schema; anonymised storage, emails/phones redacted |
 | Digest | `app/digest.py`, `scripts/seed_history.py` | Clusters, thresholds, routing, cap; synthetic history with planted trends and decoys |
-| Web app | `app/main.py`, `app/static/` | Shopper view (landing page, item assistant, product page) and merchant portal |
+| Web app | `app/main.py`, `app/static/` | Shopper view (landing page + discovery assistant, product page + product assistant) and merchant portal |
+| Product photos | `scripts/generate_images.py` | Photos for frying pans and kettles via the OpenAI Images API, built from each listing's real attributes; committed in `app/static/images/` |
 | Evals | `scripts/run_evals.py` | Accuracy, citation rate, tagging accuracy, p95 latency, cost per 1,000 sessions |
 | Settings | `config.py` | Paths, price bands, trend thresholds, token prices |
 

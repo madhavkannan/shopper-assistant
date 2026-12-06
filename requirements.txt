@@ -4,3 +4,4 @@ uvicorn[standard]
 python-dotenv
 reportlab
 pypdf
+pillow>=11

@@ -1,51 +1,52 @@
 // Shopper view.
-// Landing page: every item, each with an "✦ Ask" button that opens the assistant for that item.
-// The bottom bar asks the general assistant (discovery across the whole catalog).
-// Product page: "Ask about this product" inline.
+// Landing page: every item; the bar at the bottom is the discovery assistant (whole catalog).
+// Product page: a large photo, the details, and the assistant component for that product.
+// Both use the same assistant component: header, starting questions, thread and its own input.
 const $ = (id) => document.getElementById(id);
 const sessionId = localStorage.sid || (localStorage.sid = crypto.randomUUID());
 let lang = localStorage.lang || "en";
 let currentListing = null;  // product page open
-let chatListing = null;     // assistant panel target: a listing, or null for discovery
 let listings = [];
 let category = "all";
-const threads = {};         // assistant panel threads, kept per target so reopening keeps history
+let discovery = null;       // the discovery assistant, kept so reopening the panel keeps its history
 
 const T = {
   en: {
     subtitle: "Home & Kitchen", hello: "Find the right thing for your kitchen",
-    helloSub: "Tap ✦ Ask on any item to check its specs, or ask the assistant below to find something for you.",
+    helloSub: "Browse everything below, or tell the assistant what you need: it checks every merchant's spec sheet for you.",
     all: "All", items: "items", back: "Back", specSheet: "Spec sheet (PDF)", askAbout: "Ask about this product",
-    ask: "Ask", askPill: "Ask", behind: "Behind the scenes",
-    placeholder: "Ask the assistant to find something…", placeholderProduct: "Ask about this product…",
-    placeholderItem: "Ask about this item…", discoverTitle: "Meridian assistant",
-    discoverSub: "Searches listings and merchants' spec sheets", itemSub: "Answers from this item's spec sheet",
+    ask: "Ask", behind: "Behind the scenes", forMerchants: "For merchants: weekly demand digest",
+    discoverLabel: "Not sure what to pick? Ask the assistant",
+    placeholder: "e.g. non-stick pan for induction", placeholderProduct: "Ask anything about this product…",
+    discoverTitle: "Meridian assistant", discoverSub: "Searches every listing and merchant spec sheet",
+    productSub: "Answers from the merchant's spec sheet",
     tryAsking: "Try asking", fromSpec: "From merchant spec", page: "p.", inStock: "in stock",
     outOfStock: "Out of stock", sourceTitle: "From the merchant's spec sheet", openPdf: "Open PDF page",
     you: "You", assistant: "Meridian assistant", error: "Sorry, something went wrong. Please try again.",
-    starters: ["Looking for a non-stick frying pan that works on induction.", "28cm carbon-steel wok under $15",
-               "Glass food container that's microwave safe"],
+    starters: ["Looking for a non-stick frying pan that works on induction.", "Cordless kettle under $15 with boil-dry protection",
+               "28cm carbon-steel wok under $15"],
   },
   ms: {
     subtitle: "Rumah & Dapur", hello: "Cari barang dapur yang sesuai",
-    helloSub: "Tekan ✦ Tanya pada mana-mana barang untuk semak spesifikasinya, atau minta pembantu di bawah carikan untuk anda.",
+    helloSub: "Lihat semua barang di bawah, atau beritahu pembantu apa yang anda perlukan: ia menyemak helaian spesifikasi setiap penjual.",
     all: "Semua", items: "barang", back: "Kembali", specSheet: "Helaian spesifikasi (PDF)",
-    askAbout: "Tanya tentang produk ini", ask: "Tanya", askPill: "Tanya", behind: "Di sebalik tabir",
-    placeholder: "Minta pembantu carikan sesuatu…", placeholderProduct: "Tanya tentang produk ini…",
-    placeholderItem: "Tanya tentang barang ini…", discoverTitle: "Pembantu Meridian",
-    discoverSub: "Mencari senarai dan helaian spesifikasi penjual", itemSub: "Jawapan daripada helaian spesifikasi barang ini",
+    askAbout: "Tanya tentang produk ini", ask: "Tanya", behind: "Di sebalik tabir",
+    forMerchants: "Untuk penjual: ringkasan permintaan mingguan", discoverLabel: "Tak pasti nak pilih apa? Tanya pembantu",
+    placeholder: "cth. kuali tidak melekat untuk induksi", placeholderProduct: "Tanya apa sahaja tentang produk ini…",
+    discoverTitle: "Pembantu Meridian", discoverSub: "Mencari semua senarai dan helaian spesifikasi penjual",
+    productSub: "Jawapan daripada helaian spesifikasi penjual",
     tryAsking: "Cuba tanya", fromSpec: "Dari spesifikasi penjual", page: "hlm.", inStock: "dalam stok",
     outOfStock: "Kehabisan stok", sourceTitle: "Daripada helaian spesifikasi penjual", openPdf: "Buka halaman PDF",
     you: "Anda", assistant: "Pembantu Meridian", error: "Maaf, ada masalah. Sila cuba lagi.",
-    starters: ["Cari periuk nasi bawah $20 yang ada fungsi keep warm",
+    starters: ["Cari cerek elektrik bawah $20 yang ada fungsi tutup automatik",
                "Kuali leper tidak melekat untuk dapur induksi"],
   },
 };
 const t = (k) => T[lang][k];
 
 const CATS = {
-  frying_pan: ["🍳", "Frying pans", "Kuali leper"], wok: ["🥘", "Woks", "Kuali"], saucepan: ["🍲", "Saucepans", "Periuk"],
-  kettle: ["🫖", "Kettles", "Cerek"], rice_cooker: ["🍚", "Rice cookers", "Periuk nasi"],
+  frying_pan: ["🍳", "Frying pans", "Kuali leper"], kettle: ["🫖", "Kettles", "Cerek"], wok: ["🥘", "Woks", "Kuali"],
+  saucepan: ["🍲", "Saucepans", "Periuk"], rice_cooker: ["🍚", "Rice cookers", "Periuk nasi"],
   air_fryer: ["🍟", "Air fryers", "Penggoreng udara"], blender: ["🥤", "Blenders", "Pengisar"],
   knife: ["🔪", "Knives", "Pisau"], storage_container: ["🥡", "Storage", "Bekas makanan"],
   baking_tray: ["🍪", "Baking trays", "Dulang pembakar"],
@@ -105,17 +106,6 @@ function citeChip(c) {
   return b;
 }
 
-function suggestions(container, items, onPick) {
-  container.innerHTML = "";
-  for (const s of items) {
-    const b = document.createElement("button");
-    b.className = "chip";
-    b.textContent = s;
-    b.onclick = () => onPick(s);
-    container.appendChild(b);
-  }
-}
-
 // ---------------------------------------------------------------- asking
 async function send(message, listingId, thread, sendBtn) {
   thread.querySelector(".suggest")?.remove();
@@ -152,10 +142,15 @@ function renderAnswer(thread, data, listingId) {
     for (const r of cards) {
       const card = document.createElement("div");
       card.className = "card link";
-      card.innerHTML = `<div class="flex items-start justify-between gap-3">
-          <div class="text-[13.5px] font-semibold leading-snug">${esc(r.title)}</div>
-          <div class="text-[13.5px] font-bold">${money(r.price_usd)}</div></div>
-        <div class="chips mt-2 flex flex-wrap gap-1.5"></div>`;
+      const img = listings.find((l) => l.listing_id === r.listing_id)?.image;
+      card.innerHTML = `<div class="flex gap-3">
+          ${img ? `<img src="${img}" alt="" class="h-14 w-14 shrink-0 rounded-[10px] object-cover">` : ""}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-3">
+              <div class="text-[13.5px] font-semibold leading-snug">${esc(r.title)}</div>
+              <div class="text-[13.5px] font-bold">${money(r.price_usd)}</div></div>
+            <div class="chips mt-2 flex flex-wrap gap-1.5"></div>
+          </div></div>`;
       (byListing[r.listing_id] || []).forEach((c) => card.querySelector(".chips").appendChild(citeChip(c)));
       card.onclick = () => { closeChat(); location.hash = `#/p/${r.listing_id}`; };
       list.appendChild(card);
@@ -173,40 +168,66 @@ function renderAnswer(thread, data, listingId) {
   }
 }
 
-// ---------------------------------------------------------------- assistant panel
-function openChat(listing) {
-  chatListing = listing ? listing.listing_id : null;
-  const key = chatListing || "discover";
-  $("chat-title").textContent = listing ? listing.title : t("discoverTitle");
-  $("chat-sub").textContent = listing ? `${money(listing.price_usd)} · ${t("itemSub")}` : t("discoverSub");
-  $("chat-input").placeholder = listing ? t("placeholderItem") : t("placeholder");
-  if (!threads[key]) {
-    const thread = document.createElement("div");
-    thread.className = "flex flex-col gap-4";
-    const box = document.createElement("div");
-    box.className = "suggest";
-    box.innerHTML = `<div class="muted mb-2 text-xs font-semibold uppercase tracking-wide">${t("tryAsking")}</div>
-                     <div class="flex flex-col items-start gap-2"></div>`;
-    const qs = listing ? SUGGEST[listing.category][lang] : t("starters");
-    suggestions(box.lastElementChild, qs, (q) => send(q, chatListing, thread, $("chat-send")));
-    thread.appendChild(box);
-    threads[key] = thread;
+// ---------------------------------------------------------------- assistant component
+// One card: header (avatar, title, subtitle), starting questions, the thread, and its own input.
+function createAssistant({ title, sub, questions, listingId, placeholder, onClose }) {
+  const el = document.createElement("div");
+  el.className = "assist";
+  el.innerHTML = `
+    <div class="a-head">
+      <div class="mark !h-9 !w-9 shrink-0 text-sm">✦</div>
+      <div class="min-w-0 flex-1 leading-tight">
+        <div class="truncate text-[14.5px] font-semibold"></div>
+        <div class="muted truncate text-xs"></div>
+      </div>
+      ${onClose ? `<button class="icon-btn" aria-label="Close">×</button>` : ""}
+    </div>
+    <div class="a-body">
+      <div class="thread">
+        <div class="suggest">
+          <div class="muted mb-2 text-[11px] font-semibold uppercase tracking-wide">${t("tryAsking")}</div>
+          <div class="row"></div>
+        </div>
+      </div>
+    </div>
+    <form class="a-foot"><div class="composer"><input autocomplete="off"><button class="btn btn-primary">${t("ask")}</button></div></form>`;
+  el.querySelector(".a-head .font-semibold").textContent = title;
+  el.querySelector(".a-head .muted").textContent = sub;
+  const thread = el.querySelector(".thread"), input = el.querySelector("input"), btn = el.querySelector("form .btn");
+  input.placeholder = placeholder;
+  const ask = (q) => send(q, listingId, thread, btn);
+  for (const q of questions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = q;
+    b.onclick = () => ask(q);
+    el.querySelector(".suggest .row").appendChild(b);
   }
-  $("chat-body").replaceChildren(threads[key]);
+  el.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!v) return;
+    input.value = "";
+    ask(v);
+  };
+  if (onClose) el.querySelector(".icon-btn").onclick = onClose;
+  return { el, ask, thread, focus: () => input.focus() };
+}
+
+// Discovery assistant: opens as a panel from the bottom bar on the landing page.
+function openChat() {
+  if (!discovery) {
+    discovery = createAssistant({ title: t("discoverTitle"), sub: t("discoverSub"), questions: t("starters"),
+                                  listingId: null, placeholder: t("placeholder"), onClose: closeChat });
+  }
+  $("chat").replaceChildren(discovery.el);
   $("chat").classList.remove("hidden");
   $("chat-bg").classList.remove("hidden");
-  $("chat-input").focus();
+  return discovery;
 }
 function closeChat() { $("chat").classList.add("hidden"); $("chat-bg").classList.add("hidden"); }
-$("chat-close").onclick = closeChat;
 $("chat-bg").onclick = closeChat;
-$("chat-form").onsubmit = (e) => {
-  e.preventDefault();
-  const v = $("chat-input").value.trim();
-  if (!v) return;
-  $("chat-input").value = "";
-  send(v, chatListing, threads[chatListing || "discover"], $("chat-send"));
-};
 
 // ---------------------------------------------------------------- citation / behind-the-scenes sheet
 function openSheet(html) {
@@ -252,24 +273,20 @@ function renderCats() {
   $("cats").querySelectorAll("button").forEach((b) => (b.onclick = () => { category = b.dataset.cat; renderCats(); renderGrid(); }));
 }
 
+const thumb = (l) => (l.image ? `<img src="${l.image}" alt="" loading="lazy">` : CATS[l.category][0]);
+
 function renderGrid() {
   const items = listings.filter((l) => category === "all" || l.category === category);
   $("count").textContent = `${items.length} ${t("items")}`;
   $("grid").innerHTML = items.map((l) => `
     <div class="item" data-id="${l.listing_id}">
-      <div class="thumb">${CATS[l.category][0]}</div>
+      <div class="thumb">${thumb(l)}</div>
       <div class="muted mt-1 text-[10px] font-semibold uppercase tracking-wide">${esc(catName(l.category))}</div>
       <div class="text-[13px] font-semibold leading-snug">${esc(l.title)}</div>
-      <div class="mt-auto flex items-center justify-between pt-1">
-        <span class="text-[13.5px] font-bold">${money(l.price_usd)}</span>
-        <button class="ask-pill" data-ask="${l.listing_id}">✦ ${t("askPill")}</button>
-      </div>
+      <div class="desc">${esc(l.short_description)}</div>
+      <div class="mt-auto pt-1 text-[14px] font-bold">${money(l.price_usd)}</div>
     </div>`).join("");
   $("grid").querySelectorAll(".item").forEach((el) => (el.onclick = () => (location.hash = `#/p/${el.dataset.id}`)));
-  $("grid").querySelectorAll("[data-ask]").forEach((b) => (b.onclick = (e) => {
-    e.stopPropagation();
-    openChat(listings.find((l) => l.listing_id === b.dataset.ask));
-  }));
 }
 
 async function loadListings() {
@@ -290,7 +307,8 @@ async function showProduct(id) {
   $("home").classList.add("hidden");
   $("product").classList.remove("hidden");
   $("product").classList.add("flex");
-  $("pthread").innerHTML = "";
+  $("p-assistant").innerHTML = "";
+  $("p-hero").innerHTML = "";
   applyLang();
   try {
     const res = await fetch(`/api/listings/${id}`);
@@ -303,9 +321,13 @@ async function showProduct(id) {
     $("p-stock").textContent = p.stock_qty > 0 ? `${p.stock_qty} ${t("inStock")}` : t("outOfStock");
     $("p-desc").textContent = p.short_description;
     $("p-pdf").href = p.spec_pdf;
-    suggestions($("p-suggest"), SUGGEST[p.category][lang], (q) => { $("p-suggest").innerHTML = ""; send(q, id, $("pthread"), $("send")); });
+    $("p-hero").innerHTML = p.image ? `<img src="${p.image}" alt="">` : CATS[p.category][0];
+    $("p-hero").querySelector("img")?.setAttribute("alt", p.title);
+    const a = createAssistant({ title: t("askAbout"), sub: t("productSub"), questions: SUGGEST[p.category][lang],
+                                listingId: id, placeholder: t("placeholderProduct") });
+    $("p-assistant").replaceChildren(a.el);
   } catch (err) {
-    msg($("pthread"), "error", esc(err.message || t("error")));
+    $("p-assistant").innerHTML = `<div class="msg error"><div class="bubble">${esc(err.message || t("error"))}</div></div>`;
   }
 }
 
@@ -322,35 +344,32 @@ function route() {
   closeChat();
   const m = location.hash.match(/^#\/p\/(L\d{4})/);
   m ? showProduct(m[1]) : showHome();
+  // The discovery bar belongs to the landing page; a product page has its own assistant.
+  $("discover-bar").classList.toggle("hidden", !!m);
+  $("main").style.paddingBottom = m ? "0" : "140px";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 $("back").onclick = () => (location.hash = "");
 
-// Bottom bar: on the landing page it opens the general assistant; on a product page it asks about that product.
+// Discovery bar: opens the discovery assistant with the question.
 $("composer").onsubmit = (e) => {
   e.preventDefault();
   const v = $("input").value.trim();
   if (!v) return;
   $("input").value = "";
-  if (currentListing) {
-    $("p-suggest").innerHTML = "";
-    send(v, currentListing, $("pthread"), $("send"));
-  } else {
-    openChat(null);
-    send(v, null, threads.discover, $("chat-send"));
-  }
+  openChat().ask(v);
 };
 
 function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
-  $("input").placeholder = currentListing ? t("placeholderProduct") : t("placeholder");
+  $("input").placeholder = t("placeholder");
   if (listings.length) { renderCats(); renderGrid(); }
 }
 document.querySelectorAll("#lang button").forEach((b) => (b.onclick = () => {
   lang = localStorage.lang = b.dataset.lang;
-  for (const k in threads) if (!threads[k].querySelector(".msg")) delete threads[k];  // refresh unused suggestions
+  if (discovery && !discovery.thread.querySelector(".msg")) discovery = null;  // rebuild in the new language if unused
   route();
 }));
 

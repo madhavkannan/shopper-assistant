@@ -5,6 +5,7 @@ fields a merchant fills in (title, price, colour, stock). Technical specs are NO
 here: they live in the spec PDFs and are reached through file_search.
 """
 import json
+import re
 
 from app.db import connect
 
@@ -36,6 +37,34 @@ def search_catalog(category: str | None, max_price: float | None, keywords: str 
         r.pop("short_description")
         r["spec_pdf"] = f"{r['listing_id']}.pdf"
     return rows[:15]
+
+
+# ---------------------------------------------------------------- keyword search ("before")
+# A plain keyword search over the fields merchants fill in (title, description), like a typical
+# marketplace search box. Shown in the demo as the starting point: spec details such as induction
+# only exist in the PDFs, so keyword search can't see them.
+STOPWORDS = {"a", "an", "and", "the", "for", "with", "that", "this", "which", "is", "it", "on", "in", "of", "to",
+             "my", "i", "me", "need", "want", "looking", "works", "work", "can", "be", "use", "good", "best"}
+
+
+def _tokens(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", text.lower().replace("-", ""))
+    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words]
+
+
+def keyword_search(query: str) -> dict:
+    """All terms must match the title or description. Terms that match no listing at all are dropped,
+    as most marketplace search engines do, and reported back so the page can say so."""
+    rows = [dict(r) for r in connect().execute(
+        "SELECT listing_id, title, category, price_usd, colour, stock_qty, short_description FROM listings")]
+    text = {r["listing_id"]: set(_tokens(f"{r['title']} {r['short_description']}")) for r in rows}
+    terms = list(dict.fromkeys(t for t in _tokens(query) if t not in STOPWORDS))
+    used = [t for t in terms if any(t in words for words in text.values())]
+    ignored = [t for t in terms if t not in used]
+    results = [r for r in rows if used and all(t in text[r["listing_id"]] for t in used)]
+    shown = " ".join(w for w in query.split() if any(t in used for t in _tokens(w)))
+    return {"query": query, "used_terms": used, "ignored_terms": ignored, "showing_for": shown,
+            "results": [r["listing_id"] for r in results]}
 
 
 def get_listing(listing_id: str) -> dict | None:

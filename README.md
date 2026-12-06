@@ -67,6 +67,7 @@ WEEKLY                                                                        â–
 | Tagging | `app/tagging.py` | Small model, strict JSON schema; anonymised storage, emails/phones redacted |
 | Digest | `app/digest.py`, `scripts/seed_history.py` | Clusters, thresholds, routing, cap; synthetic history with planted trends and decoys |
 | Web app | `app/main.py`, `app/static/` | Shopper view (landing page + discovery assistant, product page + product assistant) and merchant portal |
+| Keyword search | `app/catalog.py` (`keyword_search`) | The "before": a typical marketplace search over titles and descriptions. Spec-only words (e.g. "induction") match nothing and are dropped |
 | Product photos | `scripts/generate_images.py` | Photos for frying pans and kettles via the OpenAI Images API, built from each listing's real attributes; committed in `app/static/images/` |
 | Evals | `scripts/run_evals.py` | Accuracy, citation rate, tagging accuracy, p95 latency, cost per 1,000 sessions |
 | Settings | `config.py` | Paths, price bands, trend thresholds, token prices |

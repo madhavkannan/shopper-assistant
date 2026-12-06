@@ -31,6 +31,12 @@
       <div class="text-lg font-semibold leading-snug" data-i18n="hello"></div>
       <div class="muted mt-1 text-sm" data-i18n="helloSub"></div>
     </div>
+    <form id="kw-form" class="kw" role="search">
+      <span class="kw-icon">🔍</span>
+      <input id="kw" autocomplete="off" enterkeyhint="search">
+      <button type="button" id="kw-clear" class="kw-clear hidden" aria-label="Clear">×</button>
+    </form>
+    <div id="kw-info" class="kw-info hidden"></div>
     <div class="cats" id="cats"></div>
     <div class="muted text-xs" id="count"></div>
     <div id="grid" class="grid grid-cols-2 gap-2.5"></div>

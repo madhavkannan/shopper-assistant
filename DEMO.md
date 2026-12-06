@@ -1,4 +1,4 @@
-# Demo script: Meridian Marketplace shopping assistant (5–6 min)
+# Demo script: Meridian Marketplace shopping assistant (6–7 min)
 
 ## Before you record
 1. `make seed`: resets the demand history so the merchant numbers match this script.
@@ -16,16 +16,24 @@ The facts and citations below are what the seeded data guarantees.
 
 The demo uses **frying pans and kettles** (the two categories with product photos).
 
-## 1. Natural-language search (EN) · ~60s
-**Click:** in Tab 1, type in the highlighted bar at the bottom (**✦ Not sure what to pick? Ask the assistant**):
-`Looking for a non-stick frying pan that works on induction.` and press **Ask**.
-The assistant panel opens with 2–3 non-stick pans as result cards with photos (in testing: Aurelia pans, $9–$16).
+## 1. Before and after: keyword search vs the assistant (EN) · ~90s
+**Before.** **Click:** in Tab 1, type in the search box at the top (🔍 **Search Meridian**):
+`non-stick frying pan induction` and press Enter.
+It shows **17 results for "non-stick frying pan"** and, in orange, **No results for "induction". Showing results without it.**
+Point at the grid: the first result, the **Tidewell Daily Non-Stick Frying Pan ($7.10)**, doesn't work on induction,
+and neither do 5 of the first 6. Only 11 of the 17 do, and nothing on the cards says which.
+> **Say:** "This is keyword search today. Induction is only in the merchant's spec PDF, so the search engine can't see it: it quietly drops the word and shows every non-stick pan. The shopper has to open each listing and hope the PDF says."
+
+**After.** **Click:** **✦ Ask the assistant instead** (right under the search box). The same query goes to the assistant.
+It answers with 2–3 non-stick pans that **do** work on induction, as result cards with photos (in testing: Aurelia and Saffra pans, $9–$21).
 **Click:** tap the **From merchant spec · p.1** chip on the first card. The sheet shows the quote ("Induction compatible Yes").
 **Click:** **Open PDF page** to show the merchant's spec sheet.
-> **Say:** "The assistant reads the merchant's own spec sheet, so shoppers can ask about details like induction in plain language, and every claim is cited back to the source."
+> **Say:** "Same words, but now the assistant reads each merchant's spec sheet, so it only shows pans that actually work on induction, and every claim is cited back to the source."
+
+(Shoppers can also type a full sentence into the highlighted bar at the bottom, e.g. `Looking for a non-stick frying pan that works on induction.`)
 
 ## 2. Product question: 28cm pan · ~45s
-**Click:** close the panel (×), tap the **Frying pans** filter, scroll to **Panvera Everyday Non-Stick Frying Pan ($18.90)** and tap it.
+**Click:** close the panel (×), clear the search (× in the search box), tap the **Frying pans** filter, scroll to **Panvera Everyday Non-Stick Frying Pan ($18.90)** and tap it.
 (Shortcut: http://localhost:8000/#/p/L0001)
 The product page shows the photo, the details, and the **Ask about this product** assistant card below.
 **Click:** in the assistant card, tap **Does it work on induction?** (or type "Does this 28cm frying pan work on induction?").

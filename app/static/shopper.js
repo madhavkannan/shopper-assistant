@@ -8,6 +8,7 @@ let lang = localStorage.lang || "en";
 let currentListing = null;  // product page open
 let listings = [];
 let category = "all";
+let kwResult = null;        // keyword search: null, or {query, showing_for, ignored_terms, results:Set}
 let discovery = null;       // the discovery assistant, kept so reopening the panel keeps its history
 
 const T = {
@@ -15,7 +16,10 @@ const T = {
     subtitle: "Home & Kitchen", hello: "Find the right thing for your kitchen",
     helloSub: "Browse everything below, or tell the assistant what you need: it checks every merchant's spec sheet for you.",
     all: "All", items: "items", back: "Back", specSheet: "Spec sheet (PDF)", askAbout: "Ask about this product",
-    ask: "Ask", behind: "Behind the scenes", forMerchants: "For merchants: weekly demand digest",
+    ask: "Ask", behind: "Behind the scenes", searchPlaceholder: "Search Meridian",
+    resultsFor: (n, q) => `${n} result${n === 1 ? "" : "s"} for “${q}”`,
+    noResultsFor: (w) => `No results for “${w}”. Showing results without it.`,
+    nothingFound: (q) => `No results for “${q}”.`, askInstead: "Ask the assistant instead", forMerchants: "For merchants: weekly demand digest",
     discoverLabel: "Not sure what to pick? Ask the assistant",
     placeholder: "e.g. non-stick pan for induction", placeholderProduct: "Ask anything about this product…",
     discoverTitle: "Meridian assistant", discoverSub: "Searches every listing and merchant spec sheet",
@@ -30,7 +34,10 @@ const T = {
     subtitle: "Rumah & Dapur", hello: "Cari barang dapur yang sesuai",
     helloSub: "Lihat semua barang di bawah, atau beritahu pembantu apa yang anda perlukan: ia menyemak helaian spesifikasi setiap penjual.",
     all: "Semua", items: "barang", back: "Kembali", specSheet: "Helaian spesifikasi (PDF)",
-    askAbout: "Tanya tentang produk ini", ask: "Tanya", behind: "Di sebalik tabir",
+    askAbout: "Tanya tentang produk ini", ask: "Tanya", behind: "Di sebalik tabir", searchPlaceholder: "Cari di Meridian",
+    resultsFor: (n, q) => `${n} hasil untuk “${q}”`,
+    noResultsFor: (w) => `Tiada hasil untuk “${w}”. Menunjukkan hasil tanpanya.`,
+    nothingFound: (q) => `Tiada hasil untuk “${q}”.`, askInstead: "Tanya pembantu",
     forMerchants: "Untuk penjual: ringkasan permintaan mingguan", discoverLabel: "Tak pasti nak pilih apa? Tanya pembantu",
     placeholder: "cth. kuali tidak melekat untuk induksi", placeholderProduct: "Tanya apa sahaja tentang produk ini…",
     discoverTitle: "Pembantu Meridian", discoverSub: "Mencari semua senarai dan helaian spesifikasi penjual",
@@ -276,7 +283,8 @@ function renderCats() {
 const thumb = (l) => (l.image ? `<img src="${l.image}" alt="" loading="lazy">` : CATS[l.category][0]);
 
 function renderGrid() {
-  const items = listings.filter((l) => category === "all" || l.category === category);
+  const items = listings.filter((l) => (category === "all" || l.category === category)
+                                      && (!kwResult || kwResult.results.has(l.listing_id)));
   $("count").textContent = `${items.length} ${t("items")}`;
   $("grid").innerHTML = items.map((l) => `
     <div class="item" data-id="${l.listing_id}">
@@ -352,6 +360,46 @@ function route() {
 window.addEventListener("hashchange", route);
 $("back").onclick = () => (location.hash = "");
 
+// ---------------------------------------------------------------- keyword search (the "before")
+// Matches titles and descriptions only. Spec details live in the PDFs, so words like "induction"
+// match nothing and get dropped, as most marketplace search engines do.
+function renderKwInfo() {
+  const box = $("kw-info");
+  $("kw-clear").classList.toggle("hidden", !kwResult);
+  if (!kwResult) { box.classList.add("hidden"); return; }
+  const r = kwResult;
+  box.innerHTML = (r.results.size
+    ? `<div class="font-semibold">${esc(t("resultsFor")(r.results.size, r.showing_for || r.query))}</div>`
+    : `<div class="font-semibold">${esc(t("nothingFound")(r.query))}</div>`)
+    + (r.ignored_terms.length && r.results.size ? `<div class="warn mt-0.5">${esc(t("noResultsFor")(r.ignored_words))}</div>` : "")
+    + `<button type="button" class="ask-instead">✦ ${t("askInstead")}</button>`;
+  box.querySelector(".ask-instead").onclick = () => openChat().ask(r.query);
+  box.classList.remove("hidden");
+}
+
+$("kw-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("kw").value.trim();
+  if (!q) return clearKw();
+  $("kw").blur();
+  try {
+    const d = await (await fetch(`/api/search?q=${encodeURIComponent(q)}`)).json();
+    const ignoredWords = q.split(/\s+/).filter((w) => d.ignored_terms.some((t) => w.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(t)));
+    kwResult = { ...d, results: new Set(d.results), ignored_words: ignoredWords.join(" ") };
+    category = "all";
+    renderCats(); renderGrid(); renderKwInfo();
+  } catch {
+    $("kw-info").innerHTML = `<div class="msg error"><div class="bubble">${t("error")}</div></div>`;
+    $("kw-info").classList.remove("hidden");
+  }
+};
+function clearKw() {
+  kwResult = null;
+  $("kw").value = "";
+  renderGrid(); renderKwInfo();
+}
+$("kw-clear").onclick = clearKw;
+
 // Discovery bar: opens the discovery assistant with the question.
 $("composer").onsubmit = (e) => {
   e.preventDefault();
@@ -365,6 +413,8 @@ function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   $("input").placeholder = t("placeholder");
+  $("kw").placeholder = t("searchPlaceholder");
+  renderKwInfo();
   if (listings.length) { renderCats(); renderGrid(); }
 }
 document.querySelectorAll("#lang button").forEach((b) => (b.onclick = () => {

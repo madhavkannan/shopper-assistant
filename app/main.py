@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import assistant, digest, tagging
+from app import assistant, catalog, digest, tagging
 from app.db import connect
 from app.privacy import shopper_hash
 from config import ROOT, SPECS_DIR, TREND
@@ -84,6 +84,12 @@ def all_listings():
 def image_url(listing_id: str) -> str | None:
     """Product photo, where one was generated (the demo categories only)."""
     return f"/static/images/{listing_id}.jpg" if (IMAGES_DIR / f"{listing_id}.jpg").exists() else None
+
+
+@app.get("/api/search")
+def search(q: str):
+    """Keyword search over titles and descriptions: the "before" in the demo."""
+    return catalog.keyword_search(q[:200])
 
 
 @app.get("/api/listings/{listing_id}")

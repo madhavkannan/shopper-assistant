@@ -107,13 +107,19 @@ def tag_request(session_id: str, message: str, result: dict, listing_id: str | N
     return tag
 
 
+INSERT_SQL = ("INSERT INTO request_tags (shopper_hash, created_at, request_text, intent, category, attributes,"
+              " price_band, outcome, matched_listing_ids, language, listing_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+
+
+def tag_row(session_id: str, message: str, tag: dict, listing_id: str | None, created_at: str | None = None) -> tuple:
+    """One request_tags row: hashed shopper ID, redacted text."""
+    return (shopper_hash(session_id), created_at or datetime.now(timezone.utc).isoformat(), redact(message),
+            tag["intent"], tag["category"], json.dumps(tag["attributes"]), tag["price_band"], tag["outcome"],
+            json.dumps(tag["matched_listing_ids"]), tag["language"], listing_id)
+
+
 def store(session_id: str, message: str, tag: dict, listing_id: str | None,
           created_at: str | None = None) -> None:
     conn = connect()
-    conn.execute(
-        "INSERT INTO request_tags (shopper_hash, created_at, request_text, intent, category, attributes,"
-        " price_band, outcome, matched_listing_ids, language, listing_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        (shopper_hash(session_id), created_at or datetime.now(timezone.utc).isoformat(), redact(message),
-         tag["intent"], tag["category"], json.dumps(tag["attributes"]), tag["price_band"], tag["outcome"],
-         json.dumps(tag["matched_listing_ids"]), tag["language"], listing_id))
+    conn.execute(INSERT_SQL, tag_row(session_id, message, tag, listing_id, created_at))
     conn.commit()

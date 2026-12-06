@@ -81,9 +81,10 @@ WEEKLY                                                                        �
 - **Grounding check:** a recommended listing must appear in a citation or a tool result, or it is dropped and logged.
 - **Privacy:** shopper IDs are salted SHA-256 hashes of the session ID; request text is stored only after redacting
   emails and phone numbers.
-- **What counts as a trend** (all in `config.TREND`): ≥ 20 distinct shoppers in 7 days; rising (≥ +50% vs the
+- **What counts as a trend** (all in `config.TREND`): ≥ 2,000 distinct shoppers in 7 days; rising (≥ +50% vs the
   prior 4-week weekly average) or persistently unmet (> 40% `no_match`/`detail_not_stated` 3 weeks running);
-  estimated lost sales (shoppers × 10% × median band price) ≥ $25. Trends go to the 20 best-fit merchants;
+  estimated lost sales (shoppers × 10% × median band price) ≥ $2,500 a week. The seeded history is sized for
+  Meridian's traffic (~115k tagged requests over 5 weeks); "complete your listing" needs ≥ 500 askers. Trends go to the 20 best-fit merchants;
   "complete your listing" goes only to the listing's owner; at most 5 per merchant.
 
 ## Evals

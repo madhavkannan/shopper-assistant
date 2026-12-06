@@ -16,6 +16,7 @@ Each merchant gets at most 5 opportunities, highest estimated value first.
 Run:  python -m app.digest   (prints clusters, decisions and sample digests)
 """
 import json
+import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from statistics import median
@@ -174,8 +175,18 @@ def build_digest(now: datetime | None = None) -> dict:
             "evaluated": evaluated, "listing_opportunities": listing_opps}
 
 
+_CACHE = {"at": 0.0, "digest": None}
+
+
+def cached_digest(max_age_s: float = 60) -> dict:
+    """The digest is weekly; the portal reuses one build for a minute instead of rescanning the tags per page."""
+    if _CACHE["digest"] is None or time.monotonic() - _CACHE["at"] > max_age_s:
+        _CACHE.update(at=time.monotonic(), digest=build_digest())
+    return _CACHE["digest"]
+
+
 def merchant_digest(merchant_id: str) -> dict:
-    d = build_digest()
+    d = cached_digest()
     return {"generated_at": d["generated_at"], "opportunities": d["by_merchant"].get(merchant_id, []),
             "thresholds": TREND}
 

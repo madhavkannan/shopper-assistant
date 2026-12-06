@@ -106,7 +106,7 @@ def behind_the_scenes(session_id: str):
 # ---------------------------------------------------------------- merchant API
 @app.get("/api/merchants")
 def merchants():
-    d = digest.build_digest()["by_merchant"]
+    d = digest.cached_digest()["by_merchant"]
     rows = connect().execute("SELECT merchant_id, name FROM merchants ORDER BY merchant_id").fetchall()
     return [dict(r) | {"opportunities": len(d.get(r["merchant_id"], []))} for r in rows]
 

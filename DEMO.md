@@ -55,9 +55,10 @@ Show the structured tag JSON (`intent`, `category`, `attributes`, `price_band`, 
 > **Say:** "After every answer, a small model tags the request with a strict JSON schema. We store a salted hash, never the shopper's identity. In production this runs on the Batch API."
 
 ## 7. Merchant portal · ~60s
-**Click:** Tab 2 (**Rumah Store · M002**). (Or the **For merchants: weekly demand digest** link at the bottom of the shopper page.) Show the **rising wok** card: 46 shoppers this week (↑ 338%), bars for 5 weeks, **0 matching listings**, ~$42 estimated lost sales, example requests (one in Bahasa), and **Add product**. Click it: "✓ Logged".
+**Click:** Tab 2 (**Rumah Store · M002**). (Or the **For merchants: weekly demand digest** link at the bottom of the shopper page.) Show the **rising wok** card: 4,600 shoppers this week (↑ 338%), bars for 5 weeks, **0 matching listings**, ~$4,234 estimated lost sales this week (≈ $18k a month), example requests (one in Bahasa), and **Add product** (clicking it logs the click: that's how merchant action is measured).
+Then the second card: **non-stick, dishwasher-safe wok under $15**, unmet for 3+ weeks: 2,900 shoppers, 0 matching listings, ~$2,669 a week. Rumah Store already sells non-stick woks, just not dishwasher-safe ones.
 **Click:** open **ⓘ How trends are defined** and point to the thresholds.
-**Click:** in the merchant dropdown pick **Casa Living**. Show the **Complete your listing** card for the Tidewell kettle: ~24 shoppers asked about auto shut-off.
+**Click:** in the merchant dropdown pick **Casa Living**. Show the **Complete your listing** card for the Tidewell kettle: 2,400 shoppers asked about auto shut-off this week.
 > **Say:** "Trends go only to the 20 best-fit merchants, missing details only to the listing's owner, at most 5 per week. It's plain SQL over the tags, so every number is explainable. Button clicks are how we measure merchant action."
 
 ## 8. Close: evals · ~30s

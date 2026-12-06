@@ -2,11 +2,14 @@
 
 Planted clusters:
   RISING     wok / 28cm, carbon steel, induction / under $15 - no listing matches
-  UNMET      air fryer / dishwasher-safe basket / under $15 - unmet every week
+  UNMET      wok / non-stick, dishwasher-safe / under $15 - unmet every week (no non-stick wok is dishwasher-safe)
   LISTING    kettle L0041: "auto shut-off?" - detail not stated by the merchant (+ a few other gap listings)
 Decoys that must NOT qualify:
   popular but satisfied, rising but too few shoppers, unmet for only 2 weeks, low value
-Plus a few thousand rows of background noise.
+Plus background noise.
+
+Volumes are sized for Meridian's scale (8M shoppers): the weekly patterns are written at 1/100 and
+multiplied by SCALE, and the thresholds in config.TREND are sized to match.
 
 Run:  python scripts/seed_history.py
 """
@@ -20,10 +23,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.catalog import CATEGORIES
 from app.db import connect
-from app.tagging import store
+from app.tagging import INSERT_SQL, tag_row
 from config import GROUND_TRUTH_PATH
 
 R = random.Random(7)
+SCALE = 100          # weekly shopper counts below are written at 1/100 of Meridian's traffic
+ROWS = []            # inserted in one batch at the end
 NOW = datetime.now(timezone.utc)
 shopper_counter = 0
 
@@ -48,18 +53,19 @@ def plant(name, texts, category, attrs, band, per_week, unmet_share, matched=(),
     """per_week: distinct shoppers for weeks [4,3,2,1,0]; unmet_share: share of no_match per week."""
     rows = 0
     for week, (n, share) in enumerate(zip(reversed(per_week), reversed(unmet_share))):
-        for _ in range(n):
+        for _ in range(n * SCALE):
             sid = new_session()
             for _ in range(1 if R.random() < 0.85 else 2):  # some shoppers ask twice: counted once
                 unmet = R.random() < share
                 outcome = ("detail_not_stated" if listing_id else "no_match") if unmet else "full_match"
                 text = R.choice(texts)
                 lang = "ms" if any(w in text for w in ("bawah", "yang", "ada", "untuk")) else "en"
-                store(sid, text, dict(intent=intent, category=category, attributes=attrs, price_band=band,
-                                      outcome=outcome, matched_listing_ids=[] if unmet else list(matched),
-                                      language=lang), listing_id, created_at=when(week))
+                ROWS.append(tag_row(sid, text, dict(intent=intent, category=category, attributes=attrs,
+                                                    price_band=band, outcome=outcome,
+                                                    matched_listing_ids=[] if unmet else list(matched),
+                                                    language=lang), listing_id, created_at=when(week)))
                 rows += 1
-    print(f"  {name:38s} shoppers/week {per_week}  rows {rows}")
+    print(f"  {name:38s} shoppers/week {[n * SCALE for n in per_week]}  rows {rows}")
 
 
 def noise(n):
@@ -78,11 +84,12 @@ def noise(n):
     for _ in range(n):
         cat = R.choice(CATEGORIES)
         outcome = R.choices(["full_match", "partial_match", "no_match", "detail_not_stated"], [80, 10, 5, 5])[0]
-        store(new_session(), f"{cat.replace('_', ' ')} recommendation",
-              dict(intent=R.choice(["search", "search", "product_question"]), category=cat,
-                   attributes=R.choice(attr_pool[cat]), price_band=R.choice(["budget", "mid", "premium", "unspecified"]),
-                   outcome=outcome, matched_listing_ids=[], language=R.choice(["en", "en", "ms"])),
-              None, created_at=when(R.randint(0, 4)))
+        ROWS.append(tag_row(new_session(), f"{cat.replace('_', ' ')} recommendation",
+                            dict(intent=R.choice(["search", "search", "product_question"]), category=cat,
+                                 attributes=R.choice(attr_pool[cat]),
+                                 price_band=R.choice(["budget", "mid", "premium", "unspecified"]),
+                                 outcome=outcome, matched_listing_ids=[], language=R.choice(["en", "en", "ms"])),
+                            None, created_at=when(R.randint(0, 4))))
     print(f"  {'background noise':38s} rows {n}")
 
 
@@ -99,10 +106,10 @@ def main():
            "wok besi karbon 28cm untuk induksi bawah $15", "flat bottom carbon steel wok for induction under 15"],
           "wok", a(diameter_cm=28, induction_compatible="true", material="carbon steel"), "budget",
           per_week=[9, 11, 10, 12, 46], unmet_share=[1, 1, 1, 1, 1])
-    plant("UNMET dishwasher-safe air fryer, budget",
-          ["cheap air fryer with dishwasher safe basket", "air fryer under $15 dishwasher safe",
-           "air fryer murah bawah $15 yang boleh masuk dishwasher"],
-          "air_fryer", a(dishwasher_safe="true"), "budget",
+    plant("UNMET dishwasher-safe non-stick wok, budget",
+          ["non-stick wok I can put in the dishwasher, under $15", "dishwasher safe non stick wok cheap",
+           "kuali tidak melekat yang boleh masuk mesin basuh pinggan bawah $15"],
+          "wok", a(coating="non-stick", dishwasher_safe="true"), "budget",
           per_week=[26, 28, 25, 27, 29], unmet_share=[0.8, 0.75, 0.8, 0.85, 0.8])
     plant(f"LISTING {kettle} auto shut-off",
           ["Does this kettle have auto shut-off?", "will it switch off by itself when boiled?",
@@ -128,7 +135,9 @@ def main():
     plant("rising but low value (storage)", ["small glass lunch box under $15"],
           "storage_container", a(material="borosilicate glass", capacity_l=0.4), "budget",
           per_week=[8, 9, 8, 9, 21], unmet_share=[1] * 5)
-    noise(2600)
+    noise(260 * SCALE)
+    conn.executemany(INSERT_SQL, ROWS)
+    conn.commit()
 
     total = conn.execute("SELECT COUNT(*), COUNT(DISTINCT shopper_hash) FROM request_tags").fetchone()
     print(f"request_tags: {total[0]} rows, {total[1]} distinct anonymised shoppers")

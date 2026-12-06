@@ -1,6 +1,8 @@
 """SQLite: catalog, demand tags, usage and merchant actions. One file, no ORM."""
 import sqlite3
+from datetime import datetime, timezone
 
+from app.privacy import shopper_hash
 from config import DB_PATH
 
 SCHEMA = """
@@ -60,3 +62,12 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     return conn
+
+
+def log_usage(session_id: str, purpose: str, model: str, usage: dict, latency_ms: int) -> None:
+    conn = connect()
+    conn.execute("INSERT INTO usage_log (shopper_hash, created_at, purpose, model, input_tokens, cached_tokens,"
+                 " output_tokens, latency_ms) VALUES (?,?,?,?,?,?,?,?)",
+                 (shopper_hash(session_id), datetime.now(timezone.utc).isoformat(), purpose, model,
+                  usage["input_tokens"], usage["cached_tokens"], usage["output_tokens"], latency_ms))
+    conn.commit()

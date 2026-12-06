@@ -16,9 +16,8 @@ from datetime import datetime, timezone
 
 from openai import OpenAI
 
-from app.assistant import log_usage
 from app.catalog import CATEGORIES
-from app.db import connect
+from app.db import connect, log_usage
 from app.privacy import shopper_hash
 from config import OPENAI_SMALL_MODEL
 

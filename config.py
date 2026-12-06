@@ -36,7 +36,9 @@ TREND = {
     "unmet_share": 0.40,            # > 40% of requests end in no_match / detail_not_stated...
     "unmet_weeks": 3,               # ...for 3 weeks running
     "expected_conversion": 0.10,    # lost sales = shoppers x 10% x median band price
-    "min_lost_sales_usd": 20.0,
+    "min_lost_sales_usd": 25.0,
+    "history_weeks": 4,             # prior weeks used as the baseline
+    "min_askers_detail": 5,         # "complete your listing": shoppers asking about one missing detail
     "top_merchants": 20,            # trends go to the top 20 best-fit merchants, never everyone
     "max_per_merchant": 5,          # at most 5 opportunities per merchant per digest
 }

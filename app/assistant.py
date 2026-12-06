@@ -13,13 +13,11 @@ import json
 import logging
 import re
 import time
-from datetime import datetime, timezone
 
 from openai import OpenAI
 
 from app import catalog
-from app.db import connect
-from app.privacy import shopper_hash
+from app.db import connect, log_usage
 from config import INDEX_STATE_PATH, OPENAI_MODEL, PDF_PAGES_PATH
 
 log = logging.getLogger("assistant")
@@ -191,12 +189,3 @@ def ground(ids: list[str], citations: list[dict], tool_ids: set, page_listing: s
         if row:
             kept.append({"listing_id": lid, "title": row["title"], "price_usd": row["price_usd"]})
     return kept
-
-
-def log_usage(session_id: str, purpose: str, model: str, usage: dict, latency_ms: int) -> None:
-    conn = connect()
-    conn.execute("INSERT INTO usage_log (shopper_hash, created_at, purpose, model, input_tokens, cached_tokens,"
-                 " output_tokens, latency_ms) VALUES (?,?,?,?,?,?,?,?)",
-                 (shopper_hash(session_id), datetime.now(timezone.utc).isoformat(), purpose, model,
-                  usage["input_tokens"], usage["cached_tokens"], usage["output_tokens"], latency_ms))
-    conn.commit()

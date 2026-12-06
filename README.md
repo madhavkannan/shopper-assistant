@@ -18,7 +18,9 @@ function tools and structured outputs. Everything is fictional: invented brands,
 
 ## Setup and run
 
-Requires Python 3.11+ and an OpenAI API key.
+Requires Python 3.11+ and an OpenAI API key. macOS's built-in `python3` is 3.9, which is too old
+(pip reports `No matching distribution found for openai`): install a newer one first, e.g. `brew install python@3.12`.
+`make setup` picks python3.13/3.12/3.11 automatically and rebuilds `.venv` if it was made with an older Python.
 
 ```bash
 cp .env.example .env      # set OPENAI_API_KEY, OPENAI_MODEL (answers), OPENAI_SMALL_MODEL (tagging), SHOPPER_ID_SALT

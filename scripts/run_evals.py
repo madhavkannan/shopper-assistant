@@ -28,7 +28,7 @@ from app import tagging
 from app.assistant import ask
 from app.db import connect
 from app.privacy import shopper_hash
-from config import DATA_DIR, GROUND_TRUTH_PATH, OPENAI_SMALL_MODEL, TOKEN_PRICES_PER_1M
+from config import DATA_DIR, FILE_SEARCH_PER_CALL, GROUND_TRUTH_PATH, OPENAI_SMALL_MODEL, TOKEN_PRICES_PER_1M
 
 REQUESTS_PER_SESSION = 2   # assumption for cost per session: placeholder, adjust to real traffic
 TARGETS = {"accuracy": 0.95, "citations": 0.98, "tagging": 0.90, "p95_s": 3.0, "cost_per_1k": 5.0}
@@ -167,6 +167,7 @@ def cost_per_request(sids):
         p = TOKEN_PRICES_PER_1M[purpose]
         usage[purpose] = {"input": inp / len(sids), "cached": cached / len(sids), "output": out / len(sids)}
         total += ((inp - cached) * p["input"] + cached * p["cached_input"] + out * p["output"]) / 1e6
+    total += FILE_SEARCH_PER_CALL * len(sids)  # every answer calls file_search once
     return total / len(sids), usage
 
 
@@ -213,7 +214,8 @@ def main():
           f"{ftt['search']:.1f}s (search); a status line shows from the first tool call.")
     print("Avg tokens per request: " + ", ".join(
         f"{k}: {v['input']:.0f} in ({v['cached']:.0f} cached) / {v['output']:.0f} out" for k, v in usage.items()))
-    print(f"Cost assumes {REQUESTS_PER_SESSION} requests per session; prices from config.TOKEN_PRICES_PER_1M.")
+    print(f"Cost assumes {REQUESTS_PER_SESSION} requests per session, one file_search call per answer; "
+          "prices from config (Standard tier).")
 
     misses = [r for r in results if not (r["correct"] and r["tag_outcome_ok"] and r["tag_category_ok"])
               or (r["factual"] and not r["citations"])]

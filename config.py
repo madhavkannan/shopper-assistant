@@ -43,8 +43,9 @@ TREND = {
     "max_per_merchant": 5,          # at most 5 opportunities per merchant per digest
 }
 
-# --- Token prices (USD per 1M tokens). Placeholders: fill in current prices. ---
+# --- Prices: OpenAI API pricing page, Standard tier, short context (checked 2026-12-17) ---
 TOKEN_PRICES_PER_1M = {
-    "answer": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
-    "tagging": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
+    "answer": {"input": 2.00, "cached_input": 0.10, "output": 10.00},   # gpt-6.2-sol
+    "tagging": {"input": 0.10, "cached_input": 0.01, "output": 0.50},   # gpt-6-luna (Batch API: half this)
 }
+FILE_SEARCH_PER_CALL = 2.50 / 1000   # file_search tool: $2.50 per 1k calls (one call per answer, assumed)

@@ -100,7 +100,7 @@ by the small model against the known value; searches are checked against ground 
 | Citation rate (factual answers) | ≥ 98% | 100% |
 | Tagging accuracy (outcome + category) | ≥ 90% | 100% |
 | p95 latency (full answer) | < 3 s | 7.3 s (product questions ~3.4 s median, searches ~6.2 s). Answers stream: text starts at ~2.8 s / ~5.1 s, with a status line from ~1.4 s |
-| Cost per 1,000 sessions | ≤ $5 | set prices in `config.TOKEN_PRICES_PER_1M` |
+| Cost per 1,000 sessions | ≤ $5 | ~$17 (2 assistant requests per session, Standard tier): ~$0.006 per product question, ~$0.013 per search, incl. $0.0025 per file_search call |
 
 The prompts were refined on this same set, so treat these as optimistic until checked on fresh questions.
 
